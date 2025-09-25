@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.env
+*.venv
+
+# Virtual Environment
+venv/
+
+# Models / Large Files
+models/
+*.pt
+*.bin
+
+# Logs
+*.log
+
+# VSCode
+.vscode/
