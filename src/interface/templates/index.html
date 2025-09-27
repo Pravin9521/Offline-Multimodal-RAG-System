@@ -12,19 +12,131 @@
 </head>
 <body>
   <h1>Offline RAG System</h1>
+  <h2>Upload Documents, Images, or Audio (up to 10 files)</h2>
+  <form id="uploadForm" method="POST" action="/upload" enctype="multipart/form-data">
+    <input type="file" id="fileInput" name="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.mp3,.wav,.flac,.txt" multiple required>
+    <div id="filePreviews"></div>
+    <div id="progressContainer" style="display: none;">
+      <progress id="progressBar" value="0" max="100"></progress>
+      <span id="progressText">0%</span>
+    </div>
+    <button type="submit" id="uploadBtn">Upload</button>
+  </form>
+  <a href="/files">View Uploaded Files</a>
+  <h2>Model Selection</h2>
+  <form method="POST" action="/select_models">
+    <label>Text Embedding Model: 
+      <select name="text_model">
+        <option value="default" {% if text_choice == 'default' %}selected{% endif %}>Default (MiniLM)</option>
+        <option value="large" {% if text_choice == 'large' %}selected{% endif %}>Large (MPNet)</option>
+      </select>
+    </label>
+    <label>Image Embedding Model: 
+      <select name="image_model">
+        <option value="default" {% if image_choice == 'default' %}selected{% endif %}>Default (CLIP Base)</option>
+        <option value="large" {% if image_choice == 'large' %}selected{% endif %}>Large (CLIP Large)</option>
+      </select>
+    </label>
+    <label>Audio Embedding Model: 
+      <select name="audio_model">
+        <option value="default" {% if audio_choice == 'default' %}selected{% endif %}>Default (Wav2Vec Base)</option>
+        <option value="large" {% if audio_choice == 'large' %}selected{% endif %}>Large (Wav2Vec Large)</option>
+      </select>
+    </label>
+    <button type="submit">Update Models</button>
+  </form>
+
+  <h2>Query Documents</h2>
   <form method="POST">
-    <input type="text" name="query" placeholder="Enter your question" value="{{ query }}">
+    <input type="text" name="query" placeholder="Enter your question (searches all modalities: text, images, audio)" value="{{ query }}">
     <button type="submit">Search</button>
   </form>
 
+  {% if answer %}
+    <h2>Generated Answer:</h2>
+    <div class="result" style="background-color: #e7f3ff; border-color: #007bff;">
+      <p>{{ answer }}</p>
+    </div>
+  {% endif %}
+
   {% if results %}
-    <h2>Results:</h2>
-    {% for text, score in results %}
-      <div class="result">
-        <p>{{ text[:500] }}...</p>
-        <small>Similarity: {{ "%.4f"|format(score) }}</small>
+    <h2>Retrieved Contexts:</h2>
+    {% for content, metadata, score in results %}
+      <div class="result" {% if score > 0.8 %}style="border-color: #28a745;"{% endif %}>
+        <p>{{ content[:500] }}...</p>
+        <small>Type: {{ metadata.get('type', 'unknown') }} | Filename: {{ metadata.get('filename', 'unknown') }} | Similarity: {{ "%.4f"|format(score) }}</small>
       </div>
     {% endfor %}
   {% endif %}
+
+  <script>
+    document.getElementById('fileInput').addEventListener('change', function(event) {
+      const files = event.target.files;
+      const previews = document.getElementById('filePreviews');
+      previews.innerHTML = '';
+      for (let file of files) {
+        const div = document.createElement('div');
+        div.textContent = file.name;
+        if (file.type.startsWith('image/')) {
+          const img = document.createElement('img');
+          img.src = URL.createObjectURL(file);
+          img.style.maxWidth = '100px';
+          img.style.maxHeight = '100px';
+          div.appendChild(img);
+        } else if (file.type.startsWith('audio/')) {
+          const audio = document.createElement('audio');
+          audio.src = URL.createObjectURL(file);
+          audio.controls = true;
+          audio.style.maxWidth = '200px';
+          div.appendChild(audio);
+        }
+        previews.appendChild(div);
+      }
+    });
+
+    document.getElementById('uploadForm').addEventListener('submit', function(event) {
+      event.preventDefault();
+      const formData = new FormData(this);
+      const xhr = new XMLHttpRequest();
+      const progressContainer = document.getElementById('progressContainer');
+      const progressBar = document.getElementById('progressBar');
+      const progressText = document.getElementById('progressText');
+      const uploadBtn = document.getElementById('uploadBtn');
+
+      progressContainer.style.display = 'block';
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'Uploading...';
+
+      xhr.upload.addEventListener('progress', function(e) {
+        if (e.lengthComputable) {
+          const percentComplete = (e.loaded / e.total) * 100;
+          progressBar.value = percentComplete;
+          progressText.textContent = Math.round(percentComplete) + '%';
+        }
+      });
+
+      xhr.addEventListener('load', function() {
+        if (xhr.status === 200) {
+          alert('Upload successful! Redirecting...');
+          window.location.href = '/';
+        } else {
+          alert('Upload failed: ' + xhr.statusText);
+          uploadBtn.disabled = false;
+          uploadBtn.textContent = 'Upload';
+          progressContainer.style.display = 'none';
+        }
+      });
+
+      xhr.addEventListener('error', function() {
+        alert('Upload error');
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = 'Upload';
+        progressContainer.style.display = 'none';
+      });
+
+      xhr.open('POST', '/upload');
+      xhr.send(formData);
+    });
+  </script>
 </body>
 </html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Uploaded Files - Offline RAG System</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .file { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+    img { max-width: 200px; max-height: 200px; }
+    audio { max-width: 300px; }
+  </style>
+</head>
+<body>
+  <h1>Uploaded Files</h1>
+  <a href="/">Back to Home</a>
+  {% for file in files %}
+    <div class="file">
+      <h3>{{ file.name }} ({{ file.type }})</h3>
+      {% if file.type == 'image' %}
+        <img src="{{ url_for('serve_file', filepath=file.path) }}" alt="{{ file.name }}">
+      {% elif file.type == 'audio' %}
+        <audio controls>
+          <source src="{{ url_for('serve_file', filepath=file.path) }}" type="audio/mpeg">
+        </audio>
+      {% else %}
+        <p>Document: {{ file.name }}</p>
+      {% endif %}
+    </div>
+  {% endfor %}
+</body>
+</html>

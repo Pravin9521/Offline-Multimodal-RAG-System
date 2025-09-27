@@ -1,0 +1,16 @@
+PyMuPDF==1.21.1
+sentence-transformers==2.2.2
+faiss-cpu==1.7.2
+numpy==1.24.3
+torch==2.0.0
+torchvision==0.15.1
+transformers==4.21.0
+Flask==2.3.2
+python-docx==0.8.11
+pytesseract==0.3.10
+Pillow==9.5.0
+openai-whisper==20230314
+clip-by-openai==1.0.1
+librosa==0.10.0
+opencv-python==4.7.0.72
+pytest==7.3.1
