@@ -27,8 +27,8 @@ AUDIO_EMBEDDING_MODELS = {
     "large": "facebook/wav2vec2-large-960h"
 }
 LLM_MODELS = {
-    "default": "gpt2",
-    "medium": "gpt2-medium"
+    "default": "distilgpt2",
+    "medium": "gpt2"
 }
 
 # Current model choices (can be changed at runtime)
@@ -67,4 +67,4 @@ FILE_SIZE_LIMITS = {
 LOG_LEVEL = "INFO"  # Options: DEBUG, INFO, WARNING, ERROR
 
 # === Optimization Settings ===
-QUANTIZATION_ENABLED = False  # Enable model quantization for faster inference (CPU/GPU)
+QUANTIZATION_ENABLED = True  # Enable model quantization for faster inference (CPU/GPU)

@@ -37,5 +37,13 @@ class TestImageEmbedder(unittest.TestCase):
             self.assertIsInstance(embeddings, np.ndarray)
             self.assertFalse(np.all(embeddings == 0))  # Not all zeros
 
+    def test_embed_texts(self):
+        embedder = ImageEmbedder(model_name=self.model_name)
+        texts = ["a photo of a cat", "a dog running"]
+        embeddings = embedder.embed_texts(texts)
+        self.assertEqual(embeddings.shape, (2, 512))  # Two texts, 512 dim
+        self.assertIsInstance(embeddings, np.ndarray)
+        self.assertFalse(np.all(embeddings == 0))  # Not all zeros
+
 if __name__ == "__main__":
     unittest.main()

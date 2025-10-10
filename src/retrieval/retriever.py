@@ -106,7 +106,7 @@ class MultiModalRetriever:
         if metadatas is None:
             metadatas = [{}] * len(audio_paths)
 
-        embeddings = self.audio_embedder.embed_audios(audio_paths)
+        embeddings = self.audio_embedder.embed_audio(audio_paths)
 
         if self.audio_index is None:
             dim = embeddings.shape[1]

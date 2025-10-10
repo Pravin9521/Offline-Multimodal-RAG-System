@@ -40,6 +40,9 @@ class AudioEmbedder:
         Returns:
             Numpy array of embeddings (shape: [len(audio_paths), embedding_dim]).
         """
+        if not audio_paths:
+            return np.array([]).reshape(0, 768)  # Wav2Vec2 hidden size
+
         embeddings = []
         for path in audio_paths:
             # Load audio

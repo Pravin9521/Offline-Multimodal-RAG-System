@@ -5,6 +5,7 @@ Combines document ingestion, embeddings, and retrieval.
 
 import json
 from pathlib import Path
+import fitz
 from src.ingestion import PDFLoader, DocLoader, TxtLoader, ImageLoader, AudioLoader
 from src.retrieval.retriever import MultiModalRetriever
 from src.rag.llm_generator import LLMGenerator
@@ -20,24 +21,42 @@ class RAGSystem:
 
     def ingest_pdfs(self):
         """
-        Load PDFs and add to retriever
+        Load PDFs and add to retriever, using cache if available
         """
         processed_pdf_dir = PROCESSED_DIR / "pdf"
         processed_pdf_dir.mkdir(parents=True, exist_ok=True)
 
-        pdf_texts = self.loader.load_pdfs()
-        for filename, text in pdf_texts.items():
-            # Cache processed data
-            cache_file = processed_pdf_dir / f"{Path(filename).stem}.json"
-            data = {"text": text, "filename": filename, "type": "pdf"}
-            with open(cache_file, "w") as f:
-                json.dump(data, f)
-            logger.info(f"Cached PDF: {filename}")
+        pdf_texts = {}
+        pdf_files = list((DATA_DIR / "docs").glob("*.pdf"))
+        for pdf_path in pdf_files:
+            cache_file = processed_pdf_dir / f"{pdf_path.stem}.json"
+            if cache_file.exists():
+                # Load from cache
+                with open(cache_file, "r") as f:
+                    data = json.load(f)
+                pdf_texts[data["filename"]] = data["text"]
+                logger.info(f"Loaded from cache: {data['filename']}")
+            else:
+                # Process and cache
+                try:
+                    doc = fitz.open(pdf_path)
+                    text = ""
+                    for page in doc:
+                        text += page.get_text()
+                    pdf_texts[pdf_path.name] = text.strip()
+                    data = {"text": text.strip(), "filename": pdf_path.name, "type": "pdf"}
+                    with open(cache_file, "w") as f:
+                        json.dump(data, f)
+                    logger.info(f"Processed and cached PDF: {pdf_path.name}")
+                    doc.close()
+                except Exception as e:
+                    logger.error(f"Error processing {pdf_path.name}: {e}")
 
-        texts_list = list(pdf_texts.values())
-        metadatas = [{"filename": filename, "type": "pdf"} for filename in pdf_texts.keys()]
-        self.retriever.add_texts(texts_list, metadatas)
-        logger.info(f"Ingested {len(pdf_texts)} PDF documents.")
+        if pdf_texts:
+            texts_list = list(pdf_texts.values())
+            metadatas = [{"filename": filename, "type": "pdf"} for filename in pdf_texts.keys()]
+            self.retriever.add_texts(texts_list, metadatas)
+            logger.info(f"Ingested {len(pdf_texts)} PDF documents.")
 
     def ingest_docs(self):
         """

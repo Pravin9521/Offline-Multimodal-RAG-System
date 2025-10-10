@@ -40,6 +40,9 @@ class ImageEmbedder:
         Returns:
             Numpy array of embeddings (shape: [len(image_paths), embedding_dim]).
         """
+        if not image_paths:
+            return np.array([]).reshape(0, 512)  # CLIP projection dim
+
         images = []
         for path in image_paths:
             img = Image.open(path).convert("RGB")
@@ -48,4 +51,19 @@ class ImageEmbedder:
         inputs = self.processor(images=images, return_tensors="pt")
         with torch.no_grad():
             embeddings = self.model.get_image_features(**inputs)
+        return embeddings.numpy()
+
+    def embed_texts(self, texts: list[str]) -> np.ndarray:
+        """
+        Generate embeddings for a list of texts using CLIP text encoder.
+
+        Args:
+            texts: List of text strings.
+
+        Returns:
+            Numpy array of embeddings (shape: [len(texts), embedding_dim]).
+        """
+        inputs = self.processor(text=texts, return_tensors="pt", padding=True)
+        with torch.no_grad():
+            embeddings = self.model.get_text_features(**inputs)
         return embeddings.numpy()
